@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>АРМ Тьютора — Раннее оповещение</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><path d='M16 7l9 16H7z' fill='white'/><rect x='15' y='13' width='2' height='5' fill='%234f46e5'/><rect x='15' y='19.5' width='2' height='2' fill='%234f46e5'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+<style>
+.demo-box{border:1px dashed var(--line,#cbd5e1);border-radius:12px;padding:12px;display:grid;gap:8px;background:color-mix(in srgb,var(--panel) 92%,#4f46e5)}
+.demo-roles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.demo-roles .btn{padding:8px 4px;font-size:12.5px;justify-content:center}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 32 32" width="36" height="36"><rect width="32" height="32" rx="9" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs><path d="M16 7l9 16H7z" fill="white"/><rect x="15" y="13" width="2" height="5" fill="#4f46e5"/><rect x="15" y="19.5" width="2" height="2" fill="#4f46e5"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">АРМ Тьютора</div>
+        <div class="brand-sub">Early Warning System</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="#dashboard" data-page="dashboard"><span class="ico">▦</span>Дашборд</a>
+      <a href="#students" data-page="students"><span class="ico">☰</span>Студенты</a>
+      <a href="#alerts" data-page="alerts"><span class="ico">⚑</span>Оповещения <b class="pill" id="navAlerts"></b></a>
+      <a href="#journal" data-page="journal"><span class="ico">✎</span>Журнал</a>
+      <a href="#notifications" data-page="notifications"><span class="ico">✉</span>Уведомления</a>
+      <a href="#groups" data-page="groups"><span class="ico">◎</span>Группы</a>
+      <a href="#settings" data-page="settings"><span class="ico">⚙</span>Настройки</a>
+      <a href="#about" data-page="about"><span class="ico">ℹ</span>О системе</a>
+    </nav>
+    <div class="sidebar-foot">
+      <a class="api-link" href="https://github.com/Gulzhanni/applied-is-project-2026" target="_blank">Исходный код · GitHub ↗</a>
+      <div class="muted small">Вариант 14 · 2026</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn burger" id="burger" aria-label="Меню">☰</button>
+      <div>
+        <h1 id="pageTitle">Дашборд</h1>
+        <div class="muted small" id="pageSub"></div>
+      </div>
+      <div class="topbar-actions">
+        <div class="search-global">
+          <input id="globalSearch" placeholder="Поиск студента…" autocomplete="off">
+          <div class="search-results" id="searchResults"></div>
+        </div>
+        <button class="btn btn-primary" id="btnRecalc">⟳ Пересчитать риск</button>
+        <button class="icon-btn" id="themeToggle" title="Тема">◐</button>
+        <div class="user"><div class="avatar" id="userAvatar">—</div><div class="small"><b id="userName">—</b><div class="muted" id="userRole"></div></div><button class="icon-btn" id="btnLogout" title="Выйти">⎋</button></div>
+      </div>
+    </header>
+    <section id="view" class="view"></section>
+  </main>
+</div>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="login" id="login">
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <div class="brand" style="border:0;padding:0 0 8px"><div class="logo"><svg viewBox="0 0 32 32" width="44" height="44"><rect width="32" height="32" rx="9" fill="#4f46e5"/><path d="M16 7l9 16H7z" fill="white"/><rect x="15" y="13" width="2" height="5" fill="#4f46e5"/><rect x="15" y="19.5" width="2" height="2" fill="#4f46e5"/></svg></div>
+      <div><div style="font-weight:800;font-size:20px">АРМ Тьютора</div><div class="muted small">Система раннего оповещения об отчислении</div></div></div>
+    <label>Логин<input id="lUser" name="username" autocomplete="username" required></label>
+    <label>Пароль<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn btn-primary" type="submit" style="width:100%;padding:11px">Войти</button>
+    <div class="demo-box">
+      <div class="small" style="font-weight:700">Демо-версия · быстрый вход</div>
+      <div class="demo-roles">
+        <button type="button" class="btn" data-demo="admin|Admin2026!">Администратор</button>
+        <button type="button" class="btn" data-demo="tutor|Tutor2026!">Тьютор</button>
+        <button type="button" class="btn" data-demo="curator|Curator2026!">Куратор</button>
+      </div>
+      <div class="muted small">Данные работают в браузере (без сервера). Полная версия с FastAPI и Swagger: <a href="https://github.com/Gulzhanni/applied-is-project-2026" target="_blank">GitHub</a> · <a href="#" onclick="resetDemo();return false">сбросить демо-данные</a></div>
+    </div>
+  </form>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<script src="data.js"></script>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+<script>
+document.querySelectorAll("[data-demo]").forEach((b) => b.onclick = () => {
+  const [u, p] = b.dataset.demo.split("|"); document.getElementById("lUser").value = u; document.getElementById("lPass").value = p;
+  document.getElementById("loginForm").requestSubmit();
+});
+</script>
+</body>
+</html>
