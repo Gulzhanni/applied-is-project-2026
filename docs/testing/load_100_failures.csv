@@ -1,0 +1,7 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,GET /api/students,HTTPError('500 Server Error: Internal Server Error for url: GET /api/students'),40,2026-12-09T21:53:09Z,2026-12-09T21:55:11Z
+GET,GET /api/alerts,HTTPError('500 Server Error: Internal Server Error for url: GET /api/alerts'),5,2026-12-09T21:53:10Z,2026-12-09T21:54:38Z
+POST,POST /api/grades,HTTPError('500 Server Error: Internal Server Error for url: POST /api/grades'),11,2026-12-09T21:53:11Z,2026-12-09T21:55:09Z
+GET,GET /api/students/{id},HTTPError('500 Server Error: Internal Server Error for url: GET /api/students/{id}'),19,2026-12-09T21:53:09Z,2026-12-09T21:55:09Z
+GET,GET /api/students?filters,HTTPError('500 Server Error: Internal Server Error for url: GET /api/students?filters'),22,2026-12-09T21:53:08Z,2026-12-09T21:55:11Z
+GET,GET /api/risk/dashboard,HTTPError('500 Server Error: Internal Server Error for url: GET /api/risk/dashboard'),25,2026-12-09T21:53:11Z,2026-12-09T21:55:09Z
