@@ -1,8 +1,7 @@
 name: Demo (GitHub Pages)
+# Запуск вручную: Actions -> Demo (GitHub Pages) -> Run workflow
+# (перед первым запуском: Settings -> Pages -> Source: GitHub Actions)
 on:
-  push:
-    branches: [main]
-    paths: ["demo/site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
