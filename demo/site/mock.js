@@ -3,6 +3,12 @@
    формула индекса риска и правила П1/П2 перенесены из app/services/risk.py. */
 "use strict";
 (() => {
+  // в песочнице (iframe) localStorage может быть недоступен — подменяем хранилищем в памяти
+  try { const k = "__t"; window.localStorage.setItem(k, "1"); window.localStorage.removeItem(k); } catch (_) {
+    const mem = {};
+    const shim = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; }, clear: () => { for (const k in mem) delete mem[k]; } };
+    try { Object.defineProperty(window, "localStorage", { value: shim, configurable: true }); } catch (_) { /* нет доступа */ }
+  }
   const realFetch = window.fetch.bind(window);
   const KEY = "ews_demo_state_v2";
   const USERS = {
