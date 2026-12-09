@@ -1,0 +1,4 @@
+-r requirements.txt
+locust>=2.30
+bandit>=1.7
+psutil>=5.9
