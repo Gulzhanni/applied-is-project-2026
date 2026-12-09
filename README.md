@@ -165,3 +165,14 @@ CI: GitHub Actions (`.github/workflows/tests.yml`) запускает pytest н�
 ├── requirements.txt, requirements-dev.txt
 └── README.md
 ```
+
+## 8. Скриншоты
+
+| Дашборд | Карточка студента |
+|---|---|
+| ![](docs/screenshots/01b_dashboard_view.png) | ![](docs/screenshots/03_student_card.png) |
+| **Оповещения** | **Streamlit** |
+| ![](docs/screenshots/04_alerts.png) | ![](docs/screenshots/14_streamlit.png) |
+
+Нагрузочное тестирование (Locust): графики в `docs/testing/charts/`, сводка в `docs/testing/summary.csv`.
+Ручная проверка API через requests: `python tests/manual/api_check.py http://localhost:8000 data/database.db`.

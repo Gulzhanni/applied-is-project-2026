@@ -1,0 +1,164 @@
+[
+ {
+  "no": "2.1",
+  "title": "GET — список студентов",
+  "request": "GET /api/students?limit=2",
+  "expected": "200",
+  "status": 200,
+  "body": "[{\"id\":29,\"full_name\":\"Лукпанов Алмас\",\"email\":\"st29@student.aiu.example\",\"group_id\":3,\"group_name\":\"ВТ-25\",\"s",
+  "ok": true
+ },
+ {
+  "no": "2.2",
+  "title": "POST — новый студент",
+  "request": "POST /api/students",
+  "expected": "201",
+  "status": 201,
+  "body": "{\"id\":31,\"full_name\":\"Проверочный Студент\",\"email\":\"check@student.aiu.example\",\"group_id\":1,\"group_name\":\"ИС-2",
+  "ok": true
+ },
+ {
+  "no": "2.3",
+  "title": "PUT — изменить студента",
+  "request": "PUT /api/students/31",
+  "expected": "200",
+  "status": 200,
+  "body": "{\"id\":31,\"full_name\":\"Проверочный Студент\",\"email\":\"check@student.aiu.example\",\"group_id\":2,\"group_name\":\"ИС-2",
+  "ok": true
+ },
+ {
+  "no": "2.4",
+  "title": "DELETE — удалить студента",
+  "request": "DELETE /api/students/31",
+  "expected": "204",
+  "status": 204,
+  "body": "",
+  "ok": true
+ },
+ {
+  "no": "2.5",
+  "title": "Ошибка: несуществующий id",
+  "request": "GET /api/students/99999",
+  "expected": "404",
+  "status": 404,
+  "body": "{\"detail\":\"Студент с id=99999 не найден\"}",
+  "ok": true
+ },
+ {
+  "no": "2.6",
+  "title": "Пустые данные {}",
+  "request": "POST /api/students",
+  "expected": "422/400",
+  "status": 422,
+  "body": "{\"detail\":[{\"loc\":[\"body\",\"full_name\"],\"msg\":\"Field required\",\"type\":\"missing\"},{\"loc\":[\"body\",\"email\"],\"msg\":",
+  "ok": true
+ },
+ {
+  "no": "2.7",
+  "title": "Некорректный JSON",
+  "request": "POST /api/students",
+  "expected": "400",
+  "status": 400,
+  "body": "{\"detail\":[{\"loc\":[\"body\",18],\"msg\":\"JSON decode error\",\"type\":\"json_invalid\"}]}",
+  "ok": true
+ },
+ {
+  "no": "2.8",
+  "title": "Без авторизации",
+  "request": "GET /api/students",
+  "expected": "401",
+  "status": 401,
+  "body": "{\"detail\":\"Требуется авторизация\"}",
+  "ok": true
+ },
+ {
+  "no": "2.9",
+  "title": "Оценка вне диапазона (7)",
+  "request": "POST /api/grades",
+  "expected": "422",
+  "status": 422,
+  "body": "{\"detail\":[{\"loc\":[\"body\",\"value\"],\"msg\":\"Input should be less than or equal to 5\",\"type\":\"less_than_equal\"}]}",
+  "ok": true
+ },
+ {
+  "no": "3.1",
+  "title": "Занятие с чужим студентом → откат",
+  "request": "POST /api/lessons",
+  "expected": "422",
+  "status": 422,
+  "body": "{\"detail\":\"Студенты [25] не из этой группы\"}",
+  "ok": true
+ },
+ {
+  "no": "3.1b",
+  "title": "Проверка БД после ошибки",
+  "request": "SELECT count(*)",
+  "expected": "без изменений",
+  "status": "—",
+  "body": "lesson 207->207, attendance 2070->2070",
+  "ok": true
+ },
+ {
+  "no": "3.2",
+  "title": "Обязательное поле пустое (ФИО='')",
+  "request": "POST /api/students",
+  "expected": "422",
+  "status": 422,
+  "body": "{\"detail\":[{\"loc\":[\"body\",\"full_name\"],\"msg\":\"String should have at least 3 characters\",\"type\":\"string_too_sho",
+  "ok": true
+ },
+ {
+  "no": "5.1",
+  "title": "Пустой пароль",
+  "request": "POST /api/auth/login",
+  "expected": "422",
+  "status": 422,
+  "body": "{\"detail\":[{\"loc\":[\"body\",\"password\"],\"msg\":\"String should have at least 1 character\",\"type\":\"string_too_short",
+  "ok": true
+ },
+ {
+  "no": "5.2",
+  "title": "Неверный логин",
+  "request": "POST /api/auth/login",
+  "expected": "401",
+  "status": 401,
+  "body": "{\"detail\":\"Неверный логин или пароль\"}",
+  "ok": true
+ },
+ {
+  "no": "5.3",
+  "title": "Поддельный токен",
+  "request": "GET /api/risk/dashboard",
+  "expected": "401",
+  "status": 401,
+  "body": "{\"detail\":\"Требуется авторизация\"}",
+  "ok": true
+ },
+ {
+  "no": "5.4",
+  "title": "Неверный формат данных",
+  "request": "PATCH /api/settings",
+  "expected": "400",
+  "status": 400,
+  "body": "{\"detail\":[{\"loc\":[\"body\",0],\"msg\":\"JSON decode error\",\"type\":\"json_invalid\"}]}",
+  "ok": true
+ },
+ {
+  "no": "5.5",
+  "title": "Куратор меняет настройки (действие админа)",
+  "request": "PATCH /api/settings",
+  "expected": "403",
+  "status": 403,
+  "body": "{\"detail\":\"Недостаточно прав для этого действия\"}",
+  "ok": true
+ },
+ {
+  "no": "5.6",
+  "title": "Слабый пароль нового пользователя",
+  "request": "POST /api/users",
+  "expected": "422",
+  "status": 422,
+  "body": "{\"detail\":\"Слабый пароль: должен содержать буквы и цифры; слишком распространённый пароль\"}",
+  "ok": true
+ }
+]
