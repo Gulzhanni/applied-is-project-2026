@@ -128,11 +128,14 @@ def seed(session: Session, verbose: bool = False) -> dict:
 
 
 if __name__ == "__main__":
-    from app.database.db import DEFAULT_DB, engine, init_db
+    from sqlmodel import SQLModel
 
-    if "--reset" in sys.argv and DEFAULT_DB.exists():
-        DEFAULT_DB.unlink()
+    from app.database.db import engine, init_db
+
     init_db()
+    if "--reset" in sys.argv:  # работает для любой БД из DATABASE_URL, а не только для data/database.db
+        SQLModel.metadata.drop_all(engine)
+        init_db()
     with Session(engine) as s:
         if s.exec(select(Student)).first():
             print("БД уже заполнена. Для пересоздания: python seed.py --reset")
