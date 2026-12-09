@@ -107,7 +107,7 @@ def evaluate(m: Metrics, cfg: dict[str, float]) -> RiskResult:
     base = int(clamp(base, 0, 100))
 
     rules: dict[RuleCode, str] = {}
-    if m.lessons_held >= cfg["min_lessons"] and m.absence_rate > cfg["absence_threshold"]:
+    if m.lessons_held >= cfg["min_lessons"] and m.absence_rate >= cfg["absence_threshold"]:
         rules[RuleCode.ABSENCE_30] = (f"пропущено {m.absences} из {m.lessons_held} занятий "
                                       f"({m.absence_rate:.0%})")
     if m.fail_streak >= cfg["fail_streak_threshold"]:
