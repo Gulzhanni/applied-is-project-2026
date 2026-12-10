@@ -153,8 +153,11 @@
     }
     if (path === "/api/reports/risk.csv") {
       const rows = db.students.filter((s) => !q.get("group_id") || s.group_id === +q.get("group_id")).sort((a, b) => (b.risk_index ?? -1) - (a.risk_index ?? -1));
-      const lines = ["ФИО;Группа;Индекс риска;Уровень;Пропуски;Средний балл;Серия двоек", ...rows.map((s) => [s.full_name, s.group_name, s.risk_index, s.risk_level, s.absence_rate, s.avg_grade, s.fail_streak].join(";"))];
-      return new Response("﻿" + lines.join("\n"), { status: 200, headers: { "content-type": "text/csv; charset=utf-8" } });
+      const LT = { critical: "Критический", high: "Высокий", medium: "Средний", low: "Низкий" };
+      const cell = (v) => { v = v == null ? "" : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+      const lines = ["ФИО;Группа;E-mail;Индекс риска;Уровень;Пропуски, %;Средний балл;Серия «2»", ...rows.map((s) => [s.full_name, s.group_name, s.email, s.risk_index, LT[s.risk_level] || "",
+        s.absence_rate == null ? "" : Math.round(s.absence_rate * 100), s.avg_grade == null ? "" : String(s.avg_grade).replace(".", ","), s.fail_streak].map(cell).join(";"))];
+      return new Response("\ufeff" + lines.join("\r\n"), { status: 200, headers: { "content-type": "text/csv; charset=utf-8" } });
     }
     if (path === "/api/alerts") {
       let rows = db.alerts.slice();

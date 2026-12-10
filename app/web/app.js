@@ -42,10 +42,20 @@ async function api(path, opts = {}) {
 async function downloadCsv(groupId) {
   const res = await fetch(`${API}/reports/risk.csv${groupId ? `?group_id=${groupId}` : ""}`, { headers: { Authorization: `Bearer ${auth.token}` } });
   if (!res.ok) return toast("Не удалось выгрузить отчёт", "err");
+  await saveFile(`risk_report_${new Date().toISOString().slice(0, 10)}.csv`, await res.blob());
+}
+/* сохранение файла: обычная загрузка браузера; внутри артефакта Claude (iframe-песочница) — через downloads */
+let DOWNLOADS = null;
+setTimeout(() => { try { window.claude?.use?.("downloads").then((d) => (DOWNLOADS = d)).catch(() => {}); } catch (_) { /* нет API */ } }, 0);
+async function saveFile(filename, blob) {
+  if (DOWNLOADS) {
+    try { await DOWNLOADS.save({ filename, data: blob }); toast("Файл сохранён"); return; }
+    catch (e) { if (e?.code === "declined") return; }
+  }
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(await res.blob());
-  a.download = `risk_report_${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
+  a.href = URL.createObjectURL(blob); a.download = filename; a.style.display = "none";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
 const ROLE = { admin: "Администратор", tutor: "Тьютор", curator: "Куратор" };
