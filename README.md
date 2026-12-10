@@ -92,7 +92,7 @@ docker-compose up --build
 3. После успешного запуска сервисы будут доступны по адресам:
 
 * **Пользовательский интерфейс (Streamlit):** http://localhost:8501
-* **Веб-интерфейс АРМ тьютора:** http://localhost:8000
+* **Веб-интерфейс АРМ тьютора:** http://localhost:8000 (язык интерфейса: ҚАЗ / РУС / ENG — переключатель в шапке и на странице входа)
 * **Документация API (Swagger UI):** http://localhost:8000/docs
 
 При первом запуске база автоматически заполняется демо-данными (3 группы, 30 студентов,
@@ -173,6 +173,10 @@ CI: GitHub Actions (`.github/workflows/tests.yml`) запускает pytest н�
 | ![](docs/screenshots/01b_dashboard_view.png) | ![](docs/screenshots/03_student_card.png) |
 | **Оповещения** | **Streamlit** |
 | ![](docs/screenshots/04_alerts.png) | ![](docs/screenshots/14_streamlit.png) |
+| **Қазақша (ҚАЗ)** | **English (ENG)** |
+| ![](docs/screenshots/18_lang_kk_dashboard.png) | ![](docs/screenshots/18b_lang_en_dashboard.png) |
+
+Переключатель языка реализован в `app/web/i18n.js`: словарь русских строк интерфейса с переводами на казахский и английский, шаблоны для строк с числами и `MutationObserver`, который переводит новые элементы на лету. Выбор сохраняется в `localStorage`, данные из БД (ФИО, группы, тексты писем) не переводятся.
 
 Нагрузочное тестирование (Locust): графики в `docs/testing/charts/`, сводка в `docs/testing/summary.csv`.
 Ручная проверка API через requests: `python tests/manual/api_check.py http://localhost:8000 data/database.db`.

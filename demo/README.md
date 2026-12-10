@@ -2,7 +2,7 @@
 
 Статическая копия веб-интерфейса для показа без установки: https://gulzhanni.github.io/applied-is-project-2026/
 
-* `site/index.html`, `app.js`, `styles.css` — тот же интерфейс, что в `app/web/`.
+* `site/index.html`, `app.js`, `i18n.js`, `styles.css` — тот же интерфейс, что в `app/web/` (с переключателем языка ҚАЗ / РУС / ENG).
 * `site/mock.js` — перехватывает запросы к `/api` и отвечает из `data.js`; формула индекса риска,
   правила П1/П2, оповещения, уведомления, роли (401/403) повторяют логику бэкенда.
 * `site/data.js` — срез настоящего API после `seed.py` (`python demo/export_snapshot.py`).

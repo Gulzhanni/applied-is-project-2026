@@ -197,3 +197,12 @@ input[type=range] { padding: 0; accent-color: var(--accent); }
 .login.open { display: grid; }
 .login-card { width: min(400px, 92vw); background: var(--panel); border-radius: 18px; padding: 28px; display: grid; gap: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
 .login-err { color: var(--critical); font-weight: 600; min-height: 18px; font-size: 13px; }
+
+/* переключатель языка (i18n.js) */
+.lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel-2); flex: none; }
+.lang-switch button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .02em; padding: 7px 10px; cursor: pointer; }
+.lang-switch button + button { border-left: 1px solid var(--line); }
+.lang-switch button:hover { color: var(--accent); }
+.lang-switch button.on { background: var(--accent); color: #fff; }
+.login-card .login-lang { justify-self: end; align-self: end; margin-left: auto; }
+.topbar-actions .icon-btn, .topbar-actions .btn { flex: none; }

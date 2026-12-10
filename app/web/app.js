@@ -18,8 +18,9 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
-const fmtDate = (s) => (s ? new Date(s).toLocaleDateString("ru-RU", { day: "2-digit", month: "short", year: "numeric" }) : "—");
-const fmtDT = (s) => (s ? new Date(s).toLocaleString("ru-RU", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+const fmtDate = (s) => (window.I18N ? I18N.fmt(s, "date") : s ? new Date(s).toLocaleDateString("ru-RU", { day: "2-digit", month: "short", year: "numeric" }) : "—");
+const fmtDT = (s) => (window.I18N ? I18N.fmt(s, "dt") : s ? new Date(s).toLocaleString("ru-RU", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+const fmtDM = (s) => (window.I18N ? I18N.fmt(s, "dm") : new Date(s).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }));
 const colorOf = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h} 60% 48%)`; };
 const initials = (n) => n.split(" ").slice(0, 2).map((p) => p[0]).join("");
 
@@ -166,7 +167,7 @@ const pages = {
   async dashboard(v) {
     const d = await api("/risk/dashboard");
     const top = (await api("/students?sort=risk&limit=8")).filter((s) => s.risk_level);
-    const trend = d.trend.map((t) => ({ ...t, label: new Date(t.date).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }) }));
+    const trend = d.trend.map((t) => ({ ...t, label: fmtDM(t.date) }));
     $("#pageSub").textContent = `Последний расчёт: ${fmtDT(d.last_calc)}`;
     v.innerHTML = `
       <div class="kpis">
@@ -299,14 +300,14 @@ const pages = {
     const render = () => {
       const list = rows.filter((n) => !role || n.recipient_role === role);
       $("#mList").innerHTML = list.map((n) => `<div class="mail-item" data-id="${n.id}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.recipient_name)}</b><span class="muted small">${fmtDT(n.created_at)}</span></div>
-        <div class="small">${esc(n.subject)}</div><div class="muted small">${n.recipient_role === "curator" ? "куратор" : "студент"} · ${esc(n.recipient_email)} · <span style="color:${n.status === "sent" ? "var(--low)" : "var(--critical)"}">${n.status}</span></div></div>`).join("") || `<div class="empty">Писем нет</div>`;
+        <div class="small no-i18n">${esc(n.subject)}</div><div class="muted small">${n.recipient_role === "curator" ? "куратор" : "студент"} · ${esc(n.recipient_email)} · <span style="color:${n.status === "sent" ? "var(--low)" : "var(--critical)"}">${n.status}</span></div></div>`).join("") || `<div class="empty">Писем нет</div>`;
     };
     $("#nTabs").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $$("#nTabs button").forEach((x) => x.classList.toggle("on", x === b)); role = b.dataset.r; render(); };
     $("#mList").onclick = (e) => {
       const it = e.target.closest(".mail-item"); if (!it) return;
       $$(".mail-item").forEach((x) => x.classList.toggle("active", x === it));
       const n = rows.find((x) => x.id === +it.dataset.id);
-      $("#mView").innerHTML = `<div class="muted small">Кому: ${esc(n.recipient_name)} &lt;${esc(n.recipient_email)}&gt; · канал: ${n.channel} · отправлено: ${fmtDT(n.sent_at)}</div><h2 style="margin-top:10px">${esc(n.subject)}</h2><div>${esc(n.body)}</div>`;
+      $("#mView").innerHTML = `<div class="muted small">Кому: ${esc(n.recipient_name)} &lt;${esc(n.recipient_email)}&gt; · канал: ${n.channel} · отправлено: ${fmtDT(n.sent_at)}</div><h2 class="no-i18n" style="margin-top:10px">${esc(n.subject)}</h2><div class="no-i18n">${esc(n.body)}</div>`;
     };
     render();
     $(".mail-item")?.click();
@@ -372,7 +373,7 @@ const pages = {
 
   async about(v) {
     v.innerHTML = `<div class="grid cols-2e">
-      <div class="card"><h2>Назначение</h2><p>Модуль аналитики АРМ Тьютора рассчитывает для каждого студента <b>индекс риска отчисления</b> (0–100) по посещаемости и текущим оценкам.
+      <div class="card"><h2>Назначение</h2><p data-i18n-html="about_purpose">Модуль аналитики АРМ Тьютора рассчитывает для каждого студента <b>индекс риска отчисления</b> (0–100) по посещаемости и текущим оценкам.
       Если студент пропустил <b>более 30% занятий</b> или получил <b>три двойки подряд</b>, система автоматически отправляет уведомление <b>куратору группы и самому студенту</b>.</p>
       <p class="muted">Повторное уведомление по тому же правилу не отправляется, пока условие не будет снято (эпизод закрыт).</p></div>
       <div class="card"><h2>Уровни риска</h2><table><tbody>
@@ -449,7 +450,7 @@ async function journalGrades(box) {
 async function openStudent(id) {
   const d = await api(`/students/${id}`);
   const s = d.student, ex = d.explain;
-  const hist = d.history.map((h) => ({ label: new Date(h.calc_at).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }), r: h.risk_index }));
+  const hist = d.history.map((h) => ({ label: fmtDM(h.calc_at), r: h.risk_index }));
   const dedup = hist.filter((h, i) => i === hist.length - 1 || h.label !== hist[i + 1].label);
   const bar = (label, v, max, c) => `<div class="row"><span>${label}</span><div class="bar"><span style="width:${(v / max) * 100}%;background:${c}"></span></div><b>${v}</b></div>`;
   $("#drawer").innerHTML = `
