@@ -223,6 +223,20 @@
       db.grades = db.grades.filter((g) => g !== gr); const card = db.cards[gr.student_id]; if (card) card.grades = card.grades.filter((g) => g.id !== gr.id);
       recalc([gr.student_id]); return json(204);
     }
+    if (path === "/api/users" && method === "POST") {
+      if ((x = need("ADMIN"))) return x;
+      const u = body || {};
+      if (!/^[a-zA-Z0-9_.-]{3,50}$/.test(u.username || "") || (u.full_name || "").trim().length < 3) return err(422, "Логин: 3–50 латинских букв/цифр, ФИО не короче 3 символов");
+      const pw = String(u.password || ""), bad = [];
+      if (pw.length < 8) bad.push("не короче 8 символов");
+      if (!/[A-Za-zА-Яа-я]/.test(pw) || !/\d/.test(pw)) bad.push("должен содержать буквы и цифры");
+      if (pw.toLowerCase().includes(u.username.toLowerCase())) bad.push("не должен содержать логин");
+      if (bad.length) return err(422, "Слабый пароль: " + bad.join("; "));
+      if (USERS[u.username]) return err(409, "Такой логин уже есть");
+      const role = ["admin", "tutor", "curator"].includes(u.role) ? u.role : "curator";
+      USERS[u.username] = { pw, user: { id: Object.keys(USERS).length + 1, username: u.username, full_name: u.full_name.trim(), role, is_active: true } };
+      return json(201, USERS[u.username].user);
+    }
     if (path === "/api/users") return need("ADMIN") || json(200, Object.values(USERS).map((u) => u.user));
     return err(404, "Не найдено (демо-версия)");
   }

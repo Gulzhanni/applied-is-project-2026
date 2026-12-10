@@ -27,6 +27,7 @@
       <a href="#notifications" data-page="notifications"><span class="ico">✉</span>Уведомления</a>
       <a href="#groups" data-page="groups"><span class="ico">◎</span>Группы</a>
       <a href="#settings" data-page="settings"><span class="ico">⚙</span>Настройки</a>
+      <a href="#users" data-page="users" data-need="admin"><span class="ico">⚿</span>Пользователи</a>
       <a href="#about" data-page="about"><span class="ico">ℹ</span>О системе</a>
     </nav>
     <div class="sidebar-foot">
@@ -47,7 +48,7 @@
           <input id="globalSearch" placeholder="Поиск студента…" autocomplete="off">
           <div class="search-results" id="searchResults"></div>
         </div>
-        <button class="btn btn-primary" id="btnRecalc">⟳ Пересчитать риск</button>
+        <button class="btn btn-primary" id="btnRecalc" data-need="edit">⟳ Пересчитать риск</button>
         <button class="icon-btn" id="themeToggle" title="Тема">◐</button>
         <div class="user"><div class="avatar" id="userAvatar">—</div><div class="small"><b id="userName">—</b><div class="muted" id="userRole"></div></div><button class="icon-btn" id="btnLogout" title="Выйти">⎋</button></div>
       </div>

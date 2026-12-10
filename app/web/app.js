@@ -49,8 +49,15 @@ async function downloadCsv(groupId) {
 }
 
 const ROLE = { admin: "Администратор", tutor: "Тьютор", curator: "Куратор" };
+/* права в интерфейсе повторяют проверки сервера (app/security.py): ADMIN ⊃ EDITORS ⊃ WORKERS */
+const can = {
+  edit: () => ["admin", "tutor"].includes(auth.user?.role),   // журнал, оценки, студенты, пересчёт риска
+  admin: () => auth.user?.role === "admin",                   // настройки, группы, пользователи, удаление
+};
+const myGroup = () => (auth.user?.role === "curator" ? state.groups.find((g) => g.curator_name === auth.user.full_name) : null);
 function renderUser() {
   if (!auth.user) return;
+  document.body.dataset.role = auth.user.role;
   $("#userName").textContent = auth.user.full_name;
   $("#userRole").textContent = ROLE[auth.user.role] || auth.user.role;
   $("#userAvatar").textContent = initials(auth.user.full_name);
@@ -162,6 +169,25 @@ function gauge(value, lvl) {
     <text x="60" y="60" text-anchor="middle" style="font-size:24px;font-weight:800;fill:#fff">${value ?? "—"}</text></svg>`;
 }
 
+/* ---------------------------------------------------------------- баннер роли */
+function roleBanner() {
+  const r = auth.user?.role;
+  const g = myGroup();
+  const B = {
+    admin: ["⚙", "Режим администратора", "Доступно всё: настройки правил П1/П2 и весов формулы, пользователи системы, создание групп, удаление студентов.",
+      [["#settings", "Настройки модуля"], ["#users", "Пользователи"], ["#groups", "Группы и кураторы"]]],
+    tutor: ["✎", "Режим тьютора", "Ведение журнала посещаемости и оценок, добавление и редактирование студентов, пересчёт риска, работа с оповещениями. Настройки модуля и удаление студентов — только у администратора.",
+      [["#journal", "Журнал"], ["#students", "Студенты"], ["#alerts", "Оповещения"]]],
+    curator: ["◎", "Режим куратора", "Просмотр индекса риска и работа с оповещениями. Журнал, студенты и настройки доступны только для чтения.",
+      [["#alerts", "Оповещения"], ["#notifications", "Уведомления"]]],
+  }[r];
+  if (!B) return "";
+  const links = B[3].map(([h, t]) => `<a class="btn btn-sm" href="${h}">${t}</a>`).join("");
+  const grp = g ? `<a class="btn btn-sm" href="#students?group_id=${g.id}">Моя группа: ${esc(g.name)}</a>` : "";
+  return `<div class="role-banner rb-${r}"><div class="rb-ico">${B[0]}</div><div class="rb-text"><b>${B[1]}</b><div class="small">${B[2]}</div></div><div class="rb-links">${grp}${links}</div></div>`;
+}
+const lockNote = (text) => `<div class="lock-note">🔒 ${text}</div>`;
+
 /* ---------------------------------------------------------------- страницы */
 const pages = {
   async dashboard(v) {
@@ -169,7 +195,7 @@ const pages = {
     const top = (await api("/students?sort=risk&limit=8")).filter((s) => s.risk_level);
     const trend = d.trend.map((t) => ({ ...t, label: fmtDM(t.date) }));
     $("#pageSub").textContent = `Последний расчёт: ${fmtDT(d.last_calc)}`;
-    v.innerHTML = `
+    v.innerHTML = `${roleBanner()}
       <div class="kpis">
         <div class="card kpi"><div class="label">Студентов</div><div class="value">${d.students}</div><div class="hint">${state.groups.length} группы под наблюдением</div></div>
         <div class="card kpi k-critical"><div class="label">Критический риск</div><div class="value">${d.levels.critical}</div><div class="hint">сработало правило П1 или П2</div></div>
@@ -197,7 +223,8 @@ const pages = {
 
   async students(v) {
     const params = new URLSearchParams(location.hash.split("?")[1] || "");
-    v.innerHTML = `
+    if (!params.has("group_id") && myGroup()) params.set("group_id", myGroup().id);
+    v.innerHTML = `${can.edit() ? "" : lockNote("Куратор просматривает список. Добавлять, изменять и удалять студентов могут тьютор и администратор.")}
       <div class="card">
         <div class="toolbar">
           <input id="fSearch" placeholder="ФИО или e-mail…" value="${esc(params.get("search") || "")}" style="min-width:220px">
@@ -206,7 +233,7 @@ const pages = {
           <select id="fSort"><option value="risk">Сортировка: риск</option><option value="name">по ФИО</option><option value="group">по группе</option></select>
           <span class="spacer"></span>
           <button class="btn" id="btnCsv">⇩ Excel (CSV)</button>
-          <button class="btn btn-primary" id="btnAdd">＋ Добавить студента</button>
+          <button class="btn btn-primary" id="btnAdd" data-need="edit">＋ Добавить студента</button>
         </div>
       </div>
       <div class="card"><div class="table-wrap"><table>
@@ -223,7 +250,7 @@ const pages = {
       $("#tbody").innerHTML = rows.map((s) => `<tr class="clickable" data-student="${s.id}">
           <td>${person(s.full_name, s.email)}</td><td>${esc(s.group_name)}</td><td>${riskbar(s.risk_index, s.risk_level)}</td>
           <td>${badge(s.risk_level)}</td><td>${pct(s.absence_rate)}</td><td>${s.avg_grade ?? "—"}</td><td>${s.fail_streak ?? "—"}</td>
-          <td style="white-space:nowrap"><button class="btn btn-sm" data-edit="${s.id}">✎</button> <button class="btn btn-sm btn-danger" data-del="${s.id}" data-name="${esc(s.full_name)}">✕</button></td></tr>`).join("")
+          <td style="white-space:nowrap"><button class="btn btn-sm" data-edit="${s.id}" data-need="edit" title="Редактировать студента">✎</button> <button class="btn btn-sm btn-danger" data-del="${s.id}" data-name="${esc(s.full_name)}" data-need="admin" title="Удалить студента">✕</button></td></tr>`).join("")
         || `<tr><td colspan="8" class="empty">Ничего не найдено</td></tr>`;
       $("#count").textContent = `Найдено: ${rows.length}`;
     };
@@ -322,7 +349,8 @@ const pages = {
         <div style="display:flex;gap:16px;margin:12px 0"><div><div class="muted small">Студентов</div><b style="font-size:22px">${g.students}</b></div><div><div class="muted small">Средний риск</div><b style="font-size:22px">${r.avg_risk ?? "—"}</b></div><div><div class="muted small">Критич.</div><b style="font-size:22px;color:var(--critical)">${r.critical ?? 0}</b></div></div>
         <a class="btn btn-sm" href="#students?group_id=${g.id}">Открыть список →</a></div>`; }).join("")}</div>
       <div class="grid cols-2e">
-        <div class="card"><h2>Новая группа</h2><div class="form-grid"><label>Название<input id="gName" placeholder="ИС-25В"></label><label>Курс<input id="gCourse" type="number" min="1" max="6" value="1"></label>
+        ${can.admin() ? "" : `<div class="card">${lockNote("Создавать группы может только администратор.")}</div>`}
+        <div class="card" data-need="admin"><h2>Новая группа</h2><div class="form-grid"><label>Название<input id="gName" placeholder="ИС-25В"></label><label>Курс<input id="gCourse" type="number" min="1" max="6" value="1"></label>
           <label class="full">Куратор<select id="gCur">${curators.map((c) => `<option value="${c.id}">${esc(c.full_name)}</option>`).join("")}</select></label></div>
           <div class="modal-actions"><button class="btn btn-primary" id="gSave">Создать группу</button></div></div>
         <div class="card"><h2>Кураторы</h2><table><tbody>${curators.map((c) => `<tr><td>${person(c.full_name, c.email)}</td><td class="muted small">${esc(c.phone || "")}</td></tr>`).join("")}</tbody></table></div>
@@ -338,7 +366,7 @@ const pages = {
     const list = await api("/settings");
     const s = Object.fromEntries(list.map((x) => [x.key, x.value]));
     const slider = (k, label, min, max, step, fmt = (x) => x) => `<label>${label}<div class="range-row"><input type="range" id="s_${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"><b id="o_${k}">${fmt(s[k])}</b></div></label>`;
-    v.innerHTML = `<div class="grid cols-2e">
+    v.innerHTML = `${can.admin() ? "" : lockNote("Настройки модуля меняет только администратор. Вы видите текущие значения.")}<div class="grid cols-2e">
       <div class="card"><h2>Правила срабатывания</h2><div class="grid" style="gap:14px">
         ${slider("absence_threshold", "П1: порог доли пропусков", 0.1, 0.6, 0.01, (x) => `${Math.round(x * 100)}%`)}
         ${slider("min_lessons", "П1: минимум проведённых занятий", 1, 20, 1)}
@@ -351,7 +379,7 @@ const pages = {
         ${slider("level_medium", "Граница уровня «Средний»", 10, 90, 1)}${slider("level_high", "Граница уровня «Высокий»", 20, 100, 1)}
       </div></div></div>
       <div class="card"><h2>Формула индекса риска</h2><div class="formula" id="formula"></div>
-        <div class="modal-actions"><button class="btn" id="sReset">Вернуть по умолчанию</button><button class="btn btn-primary" id="sSave">Сохранить и пересчитать</button></div></div>`;
+        <div class="modal-actions" data-need="admin"><button class="btn" id="sReset">Вернуть по умолчанию</button><button class="btn btn-primary" id="sSave">Сохранить и пересчитать</button></div></div>`;
     const keys = ["absence_threshold", "min_lessons", "fail_streak_threshold", "w_attendance", "w_streak", "w_average", "level_medium", "level_high"];
     const upd = () => {
       keys.forEach((k) => { const val = +$(`#s_${k}`).value; $(`#o_${k}`).textContent = k === "absence_threshold" ? `${Math.round(val * 100)}%` : val; });
@@ -360,6 +388,7 @@ const pages = {
       $("#formula").innerHTML = `R = 100 · ( ${$("#s_w_attendance").value}·min(A / ${$("#s_absence_threshold").value}, 1) + ${$("#s_w_streak").value}·min(S / ${$("#s_fail_streak_threshold").value}, 1) + ${$("#s_w_average").value}·clamp((5 − M) / 3) )<br><span class="small muted">A — доля пропусков, S — серия «2» подряд, M — средний балл. При срабатывании П1 или П2: R = max(R, ${$("#s_level_high").value}), уровень «Критический».</span>`;
     };
     keys.forEach((k) => $(`#s_${k}`).addEventListener("input", upd));
+    if (!can.admin()) [...keys, "count_excused"].forEach((k) => ($(`#s_${k}`).disabled = true));
     upd();
     $("#sReset").onclick = () => { const d = { absence_threshold: 0.3, min_lessons: 6, fail_streak_threshold: 3, w_attendance: 0.45, w_streak: 0.3, w_average: 0.25, level_medium: 40, level_high: 70 }; keys.forEach((k) => ($(`#s_${k}`).value = d[k])); $("#s_count_excused").checked = false; upd(); };
     $("#sSave").onclick = async () => {
@@ -367,6 +396,29 @@ const pages = {
       body.count_excused = $("#s_count_excused").checked;
       try { await api("/settings", { method: "PATCH", body: JSON.stringify(body) }); const r = await api("/risk/recalculate", { method: "POST" });
         toast(`Настройки сохранены. Пересчитано ${r.students} студентов, новых оповещений: ${r.new_alerts}`);
+      } catch (e) { toast(esc(e.message), "err"); }
+    };
+  },
+
+  async users(v) {
+    if (!can.admin()) { v.innerHTML = `<div class="card">${lockNote("Раздел доступен только администратору (сервер отвечает 403).")}</div>`; return; }
+    const users = await api("/users");
+    v.innerHTML = `<div class="grid cols-2e">
+      <div class="card"><h2>Пользователи системы</h2><table><thead><tr><th>Логин</th><th>ФИО</th><th>Роль</th><th>Статус</th></tr></thead><tbody>
+        ${users.map((u) => `<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.full_name)}</td><td><span class="badge role-${u.role}">${ROLE[u.role] || u.role}</span></td><td>${u.is_active ? "Активен" : "Отключён"}</td></tr>`).join("")}</tbody></table></div>
+      <div class="card"><h2>Новый пользователь</h2><div class="form-grid">
+        <label>Логин<input id="uName" placeholder="curator2"></label>
+        <label>Роль<select id="uRole">${Object.entries(ROLE).map(([k, t]) => `<option value="${k}" ${k === "curator" ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+        <label class="full">ФИО<input id="uFull" placeholder="Фамилия Имя"></label>
+        <label class="full">Пароль<input id="uPass" type="password" autocomplete="new-password" placeholder="не короче 8 символов, буквы и цифры"></label></div>
+        <div class="modal-actions"><button class="btn btn-primary" id="uSave">Создать пользователя</button></div></div></div>
+      <div class="card"><h2>Права ролей</h2><table><thead><tr><th>Действие</th><th>Администратор</th><th>Тьютор</th><th>Куратор</th></tr></thead><tbody>
+        ${[["Просмотр риска, студентов, журнала", 1, 1, 1], ["Оповещения: взять в работу, закрыть", 1, 1, 1], ["Журнал: занятия и оценки", 1, 1, 0], ["Добавить / изменить студента", 1, 1, 0], ["Пересчитать риск", 1, 1, 0],
+           ["Удалить студента", 1, 0, 0], ["Настройки модуля (П1, П2, веса)", 1, 0, 0], ["Группы и пользователи", 1, 0, 0]]
+          .map(([t, ...f]) => `<tr><td>${t}</td>${f.map((x) => `<td class="perm ${x ? "yes" : "no"}">${x ? "✓" : "—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    $("#uSave").onclick = async () => {
+      try { await api("/users", { method: "POST", body: JSON.stringify({ username: $("#uName").value.trim(), full_name: $("#uFull").value.trim(), role: $("#uRole").value, password: $("#uPass").value }) });
+        toast("Пользователь создан"); pages.users(v);
       } catch (e) { toast(esc(e.message), "err"); }
     };
   },
@@ -390,7 +442,7 @@ const pages = {
 
 /* ---------------------------------------------------------------- журнал */
 async function journalAttendance(box) {
-  box.innerHTML = `<div class="card"><h2>Новое занятие и отметки посещаемости</h2>
+  box.innerHTML = `${can.edit() ? "" : lockNote("Журнал доступен куратору только для чтения. Занятия и оценки вносят тьютор и администратор.")}<div class="card" data-need="edit"><h2>Новое занятие и отметки посещаемости</h2>
     <div class="toolbar"><select id="lGroup">${groupOptions(state.groups[0]?.id, "Группа")}</select><select id="lSubj">${subjectOptions()}</select>
       <input type="date" id="lDate" value="${new Date().toISOString().slice(0, 10)}"><select id="lKind">${Object.entries(KIND).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
       <span class="spacer"></span><button class="btn btn-sm" id="allPresent">Все присутствуют</button></div>
@@ -406,7 +458,7 @@ async function journalAttendance(box) {
   };
   const loadLessons = async () => {
     const rows = await api("/lessons?limit=15");
-    $("#lessons").innerHTML = rows.map((l) => `<tr><td>${fmtDate(l.date)}</td><td>${esc(l.group)}</td><td>${esc(l.subject)}</td><td>${KIND[l.kind]}</td><td>${l.marked}</td><td>${l.absent ? `<b style="color:var(--critical)">${l.absent}</b>` : 0}</td><td><button class="btn btn-sm btn-danger" data-dl="${l.id}">✕</button></td></tr>`).join("");
+    $("#lessons").innerHTML = rows.map((l) => `<tr><td>${fmtDate(l.date)}</td><td>${esc(l.group)}</td><td>${esc(l.subject)}</td><td>${KIND[l.kind]}</td><td>${l.marked}</td><td>${l.absent ? `<b style="color:var(--critical)">${l.absent}</b>` : 0}</td><td><button class="btn btn-sm btn-danger" data-dl="${l.id}" data-need="edit">✕</button></td></tr>`).join("");
   };
   $("#lGroup").onchange = renderGrid;
   $("#attGrid").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const seg = b.parentElement; marks[seg.dataset.sid] = b.dataset.v; $$("button", seg).forEach((x) => x.classList.toggle("on", x === b)); };
@@ -423,7 +475,7 @@ async function journalAttendance(box) {
 }
 
 async function journalGrades(box) {
-  box.innerHTML = `<div class="card"><h2>Выставить оценку</h2><div class="toolbar">
+  box.innerHTML = `${can.edit() ? "" : lockNote("Журнал доступен куратору только для чтения. Занятия и оценки вносят тьютор и администратор.")}<div class="card" data-need="edit"><h2>Выставить оценку</h2><div class="toolbar">
       <select id="gGroup">${groupOptions(state.groups[0]?.id, "Группа")}</select><select id="gStud"></select><select id="gSubj">${subjectOptions()}</select>
       <select id="gVal"><option>5</option><option>4</option><option>3</option><option>2</option></select><input id="gComment" placeholder="Комментарий (необязательно)">
       <button class="btn btn-primary" id="gSave">Сохранить</button></div></div>
@@ -432,7 +484,7 @@ async function journalGrades(box) {
   const loadStud = async () => { const s = await api(`/students?group_id=${$("#gGroup").value}&sort=name`); $("#gStud").innerHTML = s.map((x) => `<option value="${x.id}">${esc(x.full_name)}</option>`).join(""); };
   const loadList = async () => {
     const rows = await api(`/grades?limit=40${$("#gFilter").value ? `&value=${$("#gFilter").value}` : ""}`);
-    $("#gList").innerHTML = rows.map((g) => `<tr><td>${fmtDT(g.graded_at)}</td><td>${esc(g.student)}</td><td>${esc(g.subject)}</td><td><span class="gchip g${g.value}">${g.value}</span></td><td class="muted">${esc(g.comment || "")}</td><td><button class="btn btn-sm btn-danger" data-dg="${g.id}">✕</button></td></tr>`).join("");
+    $("#gList").innerHTML = rows.map((g) => `<tr><td>${fmtDT(g.graded_at)}</td><td>${esc(g.student)}</td><td>${esc(g.subject)}</td><td><span class="gchip g${g.value}">${g.value}</span></td><td class="muted">${esc(g.comment || "")}</td><td><button class="btn btn-sm btn-danger" data-dg="${g.id}" data-need="edit">✕</button></td></tr>`).join("");
   };
   $("#gGroup").onchange = loadStud; $("#gFilter").onchange = loadList;
   $("#gSave").onclick = async () => {
@@ -470,7 +522,7 @@ async function openStudent(id) {
         <div class="card"><h2>Посещаемость по дисциплинам</h2><table><thead><tr><th>Дисциплина</th><th>Занятий</th><th>Н/б</th><th>Уваж.</th></tr></thead><tbody>
           ${d.attendance_by_subject.map((a) => `<tr><td>${esc(a.subject)}</td><td>${a.held}</td><td>${a.absent ? `<b style="color:var(--critical)">${a.absent}</b>` : 0}</td><td>${a.excused}</td></tr>`).join("")}</tbody></table></div>
         <div class="card"><h2>Оценки (новые слева)</h2><div class="grade-chips">${d.grades.map((g) => `<span class="gchip g${g.value}" title="${esc(g.subject)}, ${fmtDate(g.graded_at)}">${g.value}</span>`).join("") || `<span class="muted">Оценок нет</span>`}</div>
-          <h3 style="margin-top:16px">Быстро выставить оценку</h3><div class="toolbar"><select id="qSubj">${subjectOptions()}</select><select id="qVal"><option>5</option><option>4</option><option>3</option><option>2</option></select><button class="btn btn-sm btn-primary" id="qSave">Сохранить</button></div></div>
+          <h3 style="margin-top:16px" data-need="edit">Быстро выставить оценку</h3><div class="toolbar" data-need="edit"><select id="qSubj">${subjectOptions()}</select><select id="qVal"><option>5</option><option>4</option><option>3</option><option>2</option></select><button class="btn btn-sm btn-primary" id="qSave">Сохранить</button></div></div>
       </div>
       <div class="card"><h2>Куратор</h2>${d.curator ? person(d.curator.full_name, d.curator.email) : "—"}</div>
       <div class="card"><h2>Оповещения</h2>${d.alerts.map((a) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span class="badge b-${a.status}">${ALERT_ST[a.status]}</span><span>${RULE[a.rule_code]}</span><span class="muted small" style="margin-left:auto">${fmtDT(a.triggered_at)}</span></div>`).join("") || `<span class="muted">Оповещений не было</span>`}</div>
@@ -510,7 +562,7 @@ function studentForm(s, done) {
 }
 
 /* ---------------------------------------------------------------- навигация */
-const TITLES = { dashboard: "Дашборд", students: "Студенты", alerts: "Оповещения", journal: "Журнал", notifications: "Уведомления", groups: "Группы и кураторы", settings: "Настройки модуля", about: "О системе" };
+const TITLES = { dashboard: "Дашборд", students: "Студенты", alerts: "Оповещения", journal: "Журнал", notifications: "Уведомления", groups: "Группы и кураторы", settings: "Настройки модуля", users: "Пользователи", about: "О системе" };
 async function route() {
   const page = (location.hash.slice(1).split("?")[0] || "dashboard");
   const fn = pages[page] || pages.dashboard;
@@ -558,7 +610,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "/") { e.preventDefault(); $("#globalSearch").focus(); }
   if (e.key === "Escape") { closeDrawer(); closeModal(); }
   if (e.key.toLowerCase() === "t") $("#themeToggle").click();
-  if (e.key.toLowerCase() === "r") $("#btnRecalc").click();
+  if (e.key.toLowerCase() === "r" && can.edit()) $("#btnRecalc").click();
 });
 window.addEventListener("hashchange", route);
 
